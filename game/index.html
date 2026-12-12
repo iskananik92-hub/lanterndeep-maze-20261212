@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanterndeep — escape the flooded crystal cavern</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; display: flex; flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #e8f2ee;
+    background:
+      radial-gradient(1100px 600px at 22% -10%, #14404e 0%, transparent 60%),
+      radial-gradient(900px 700px at 95% 110%, #2a1c3f 0%, transparent 55%),
+      linear-gradient(160deg, #081c28, #04101a 70%);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; padding: 8px 16px 6px;
+  }
+  .brand h1 {
+    margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 27px;
+    letter-spacing: 3px; color: #ffe9b0; text-shadow: 0 0 22px rgba(255,180,80,.45);
+  }
+  .brand p { margin: 1px 0 0; font-size: 11.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #8fc3c9; }
+  .hud { display: flex; gap: 9px; }
+  .chip {
+    min-width: 108px; padding: 6px 13px 7px; border-radius: 12px; text-align: center;
+    background: rgba(8,32,42,.85); border: 1px solid rgba(255,217,138,.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.35);
+  }
+  .chip label { display: block; font-size: 10px; letter-spacing: 2px; color: #8fc3c9; text-transform: uppercase; }
+  .chip b { font-size: 20px; font-variant-numeric: tabular-nums; color: #fff6d8; }
+  .chip .key-on { color: #ffb84d; } .chip .key-off { color: #4d6a72; }
+  main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 2px 12px 12px; }
+  #stage { position: relative; flex: 1; min-width: 0; }
+  #gameCanvas {
+    width: 100%; height: 100%; display: block; border-radius: 14px;
+    border: 1px solid rgba(140,220,220,.35); background: #06141e;
+    box-shadow: 0 14px 44px rgba(0,0,0,.55); cursor: crosshair;
+  }
+  #toast {
+    position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+    max-width: 86%; padding: 8px 18px; border-radius: 999px; pointer-events: none;
+    background: rgba(4,18,24,.88); border: 1px solid rgba(255,217,138,.6);
+    color: #ffe9b0; font-size: 14.5px; font-weight: 650; text-align: center;
+    opacity: 0; transition: opacity .25s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: none; align-items: center;
+    padding: 24px 24px 24px 38px; border-radius: 14px;
+    background: linear-gradient(90deg, rgba(3,14,20,.74), rgba(3,14,20,.30) 62%, rgba(3,14,20,.05));
+  }
+  .card {
+    max-width: 545px; padding: 20px 24px; border-radius: 16px;
+    background: rgba(6,28,38,.94); border: 1px solid rgba(255,217,138,.45);
+    box-shadow: 0 18px 54px rgba(0,0,0,.6);
+  }
+  .card.small { max-width: 360px; }
+  .card-kicker { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8fc3c9; }
+  .card h2 { margin: 4px 0 8px; font-family: Georgia, serif; font-size: 34px; letter-spacing: 1px; color: #ffe9b0; }
+  .card p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: #d7e9e4; }
+  .amber { color: #ffb84d; } .violet { color: #c9a8ff; } .dim { color: #8fc3c9; }
+  .howto { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; font-size: 13px; color: #cfe3de; }
+  kbd {
+    padding: 1px 7px; border-radius: 6px; font: 700 12px system-ui, sans-serif; color: #fff6d8;
+    background: #123845; border: 1px solid rgba(255,217,138,.5); border-bottom-width: 3px;
+  }
+  .level-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .btn {
+    padding: 9px 14px; border-radius: 11px; cursor: pointer; font: 650 13.5px system-ui, sans-serif;
+    color: #e8f2ee; background: #123845; border: 1px solid rgba(140,220,220,.45);
+  }
+  .btn:hover { background: #1a4c5e; }
+  .btn.primary {
+    background: linear-gradient(180deg, #ffb84d, #e07f2e); color: #331c05; border-color: #ffd98a;
+    font-size: 15px; padding: 11px 20px; margin-right: 8px;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .level-btn { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+  .level-btn span { font-size: 11.5px; font-weight: 500; color: #8fc3c9; }
+  .card-foot { margin-top: 12px; font-size: 12px; color: #8fc3c9; }
+  .rating { font-size: 20px; font-weight: 800; color: #a9ffd9; margin-bottom: 10px; }
+  .stats { border-collapse: collapse; margin-bottom: 16px; font-size: 15px; }
+  .stats td { padding: 4px 22px 4px 0; }
+  .stats td:last-child { font-weight: 750; color: #fff6d8; font-variant-numeric: tabular-nums; }
+  aside { width: 306px; flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel {
+    padding: 9px 12px; border-radius: 13px;
+    background: linear-gradient(180deg, rgba(10,38,50,.92), rgba(6,24,34,.92));
+    border: 1px solid rgba(140,220,220,.28); box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .panel h3 { margin: 0 0 7px; font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; color: #8fc3c9; }
+  #mapPct { color: #ffe9b0; }
+  #minimap { width: 100%; height: 138px; display: block; border-radius: 9px; border: 1px solid rgba(140,220,220,.25); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 11.5px; color: #cfe3de; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; }
+  #objective { font-size: 14px; font-weight: 700; line-height: 1.4; color: #ffe9b0; }
+  .bar-row { display: flex; justify-content: space-between; font-size: 12px; color: #cfe3de; margin: 7px 0 3px; }
+  .bar { height: 11px; border-radius: 99px; background: rgba(255,255,255,.10); overflow: hidden; border: 1px solid rgba(255,255,255,.14); }
+  .bar > div { height: 100%; border-radius: 99px; transition: width .15s linear; }
+  #staminaFill { background: linear-gradient(90deg,#37b6e0,#8ce6ff); }
+  .btn-row { display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 8px; }
+  .btn-row .btn { flex: 1; padding: 7px 3px; font-size: 11.5px; white-space: nowrap; }
+  .controls { font-size: 11.8px; line-height: 1.55; color: #cfe3de; }
+  .controls b { color: #ffe9b0; }
+  #seedText { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1><span style="color:#ffb84d">✦</span> LANTERNDEEP</h1>
+    <p>Find 3 ember keys · escape through the gate</p>
+  </div>
+  <div class="hud">
+    <div class="chip"><label>Time</label><b id="hudTime">00:00.0</b></div>
+    <div class="chip"><label>Steps</label><b id="hudSteps">0</b></div>
+    <div class="chip"><label>Ember Keys</label><b id="hudKeys">◇◇◇ 0/3</b></div>
+    <div class="chip"><label>Level</label><b id="hudLevel" style="font-size:16px">1 · The Shallows</b></div>
+  </div>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="gameCanvas" width="920" height="620"></canvas>
+    <div id="toast"></div>
+    <div id="overlay"></div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h3>Keeper's Map — <span id="mapPct">MAP 0% EXPLORED</span></h3>
+      <canvas id="minimap" width="564" height="368"></canvas>
+      <div class="legend">
+        <span><i style="background:#ffe9b0"></i>You</span>
+        <span><i style="background:#37e0a8"></i>Exit E</span>
+        <span><i style="background:#ffb84d"></i>Ember key</span>
+        <span><i style="background:#ff9a3d"></i>Brazier</span>
+        <span><i style="background:#b18cff"></i>Shade</span>
+        <span><i style="background:#f2f8ff"></i>Chalk ✕</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Objective</h3>
+      <div id="objective">Find 3 ember keys, then reach the EXIT GATE.</div>
+      <div class="bar-row"><span>Lantern oil</span><span id="oilText">100%</span></div>
+      <div class="bar"><div id="oilFill" style="width:100%"></div></div>
+      <div class="bar-row"><span>Dash stamina (Shift)</span><span id="compassText">Compass × 3 — Space</span></div>
+      <div class="bar"><div id="staminaFill" style="width:100%"></div></div>
+      <div class="btn-row">
+        <button class="btn" id="compassBtn">◎ Compass</button>
+        <button class="btn" id="pauseBtn">❚❚ Pause</button>
+        <button class="btn" id="restartBtnSide">↺ Restart</button>
+        <button class="btn" id="muteBtn">♪ Sound (M)</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Controls</h3>
+      <div class="controls">
+        <b>WASD / arrows</b> move · <b>Shift</b> dash · <b>Space</b> compass pulse<br>
+        <b>Click</b> chalk ✕ + waypoint route · <b>C</b> clear chalk · <b>R</b> restart<br>
+        <b>P</b> pause · <b>M</b> mute · <b>1–3</b> level select<br>
+        Braziers refill oil. The shade hunts by lantern-light: if it touches you, +10s and back to START.
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-side-level="0">1 Shallows</button>
+        <button class="btn" data-side-level="1">2 Galleries</button>
+        <button class="btn" data-side-level="2">3 Deep</button>
+        <button class="btn" id="newSeedBtn">✦ New cavern</button>
+      </div>
+      <div id="seedText">Seed 7</div>
+    </div>
+  </aside>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
